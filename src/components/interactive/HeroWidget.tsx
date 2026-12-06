@@ -14,6 +14,7 @@ import { geometry } from "@/components/viz/ArrayView";
 import { useSvgFont } from "@/components/viz/useSvgFont";
 import { heroCaption } from "@/lib/sa/captions";
 import { DEMO, demoPair, simulate, type Frame } from "@/lib/sa/model";
+import { ColourKey } from "@/components/ui/ColourKey";
 import { DATA_COLOUR, STATE_COLOUR } from "@/lib/viz/palette";
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -115,59 +116,82 @@ export default function HeroWidget({
       stepLabel="cycle"
       caption={heroCaption(cur, K * N)}
       visual={
-        <svg
-          ref={font.ref}
-          viewBox={`0 0 ${g.vw} ${g.vh}`}
-          className="mx-auto w-full max-w-md"
-          role="img"
-          aria-label="A 4 by 4 grid of processing elements; blue activations move right, sky-blue partial sums move down, purple results leave the bottom"
-        >
-          {Array.from({ length: K }, (_, r) =>
-            Array.from({ length: N }, (_, c) => {
-              const mac =
-                (shown.pe[r]![c]![4] !== null ? (shown === next ? t : 1) : 0) *
-                0.9;
-              return (
-                <g key={`pe${r}-${c}`}>
-                  {c < N - 1 && (
-                    <line
-                      x1={g.x(c) + cs}
-                      x2={g.x(c + 1)}
-                      y1={cy(r)}
-                      y2={cy(r)}
-                      stroke="currentColor"
-                      strokeOpacity={0.25}
+        <div>
+          <svg
+            ref={font.ref}
+            viewBox={`0 0 ${g.vw} ${g.vh}`}
+            className="mx-auto w-full max-w-md"
+            role="img"
+            aria-label="A 4 by 4 grid of processing elements; blue activations move right, sky-blue partial sums move down, purple results leave the bottom"
+          >
+            {Array.from({ length: K }, (_, r) =>
+              Array.from({ length: N }, (_, c) => {
+                const mac =
+                  (shown.pe[r]![c]![4] !== null
+                    ? shown === next
+                      ? t
+                      : 1
+                    : 0) * 0.9;
+                return (
+                  <g key={`pe${r}-${c}`}>
+                    {c < N - 1 && (
+                      <line
+                        x1={g.x(c) + cs}
+                        x2={g.x(c + 1)}
+                        y1={cy(r)}
+                        y2={cy(r)}
+                        stroke="currentColor"
+                        strokeOpacity={0.25}
+                      />
+                    )}
+                    {r < K - 1 && (
+                      <line
+                        x1={cx(c)}
+                        x2={cx(c)}
+                        y1={g.y(r) + cs}
+                        y2={g.y(r + 1)}
+                        stroke="currentColor"
+                        strokeOpacity={0.25}
+                      />
+                    )}
+                    <rect
+                      x={g.x(c)}
+                      y={g.y(r)}
+                      width={cs}
+                      height={cs}
+                      rx={6}
+                      fill={STATE_COLOUR.active}
+                      fillOpacity={0.04 + 0.2 * mac}
+                      stroke={mac > 0.45 ? STATE_COLOUR.active : "currentColor"}
+                      strokeOpacity={mac > 0.45 ? 1 : 0.35}
+                      strokeWidth={mac > 0.45 ? 2.5 : 1}
                     />
-                  )}
-                  {r < K - 1 && (
-                    <line
-                      x1={cx(c)}
-                      x2={cx(c)}
-                      y1={g.y(r) + cs}
-                      y2={g.y(r + 1)}
-                      stroke="currentColor"
-                      strokeOpacity={0.25}
-                    />
-                  )}
-                  <rect
-                    x={g.x(c)}
-                    y={g.y(r)}
-                    width={cs}
-                    height={cs}
-                    rx={6}
-                    fill={STATE_COLOUR.active}
-                    fillOpacity={0.04 + 0.2 * mac}
-                    stroke={mac > 0.45 ? STATE_COLOUR.active : "currentColor"}
-                    strokeOpacity={mac > 0.45 ? 1 : 0.35}
-                    strokeWidth={mac > 0.45 ? 2.5 : 1}
-                  />
-                </g>
-              );
-            }),
-          )}
-          {tokens}
-          {outs}
-        </svg>
+                  </g>
+                );
+              }),
+            )}
+            {tokens}
+            {outs}
+          </svg>
+          <ColourKey
+            className="justify-center"
+            items={[
+              { label: "Weight (B), held in place", colour: DATA_COLOUR.b },
+              { label: "Activation (A), moving right", colour: DATA_COLOUR.a },
+              { label: "Partial sum, moving down", colour: DATA_COLOUR.psum },
+              {
+                label: "Result (C), leaving the bottom",
+                colour: DATA_COLOUR.c,
+              },
+              {
+                label: "Cell multiplying this cycle",
+                colour: STATE_COLOUR.active,
+                opacity: 0.25,
+                outline: true,
+              },
+            ]}
+          />
+        </div>
       }
     />
   );
