@@ -9,7 +9,7 @@
 
 <span id="s-machine" />
 
-This is the whole machine, one clock cycle per step, with the value in every register. The array is $K \times N$ PEs: one PE for every weight $w_{kn} = b_{kn}$ of $B$.
+This is the whole machine, one clock cycle per step, with the value in every register. $A$ is $M \times K$ and $B$ is $K \times N$, so $C = AB$ is $M \times N$; $a_{mk}$ is row $m$, column $k$ of $A$, and $b_{kn}$ likewise of $B$. In the equation above, $p^{(k)}_{mn}$ is the partial sum for $c_{mn}$ after $k$ of its $K$ products, and $t$ is the compute cycle (counted after the weights are loaded). The array is $K \times N$ PEs: one PE for every weight $w_{kn} = b_{kn}$ of $B$.
 
 1. **Load** (the first $K$ cycles). The weights enter at the top, one row of $B$ per cycle, and shift down until PE$(k, n)$ holds $w_{kn}$ (the vermillion "w" in each PE). From then on they stay put: the dataflow is named after what is **stationary**.
 2. **Stream.** Row $m$ of $A$ enters from the left, but not all at once: $a_{mk}$ enters row $k$ of the array at compute cycle $m + k$. This **skew**, the staircase of blue values waiting at the left edge, is what makes everything meet at the right time. Each activation steps one PE to the right per cycle, so it is used by all $N$ PEs of its row.

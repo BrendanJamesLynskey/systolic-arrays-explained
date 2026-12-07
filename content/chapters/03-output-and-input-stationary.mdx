@@ -9,7 +9,7 @@
 
 <span id="s-three" />
 
-Chapter 2 held the weights still. That is one of three choices for a matrix multiply, each named after the operand that stays put in each PE (the names come from Chen, Emer and Sze's taxonomy for the Eyeriss accelerator, which adds row-stationary for convolutions; SCALE-Sim, a systolic-array simulator, uses these three for matrix multiplies):
+Chapter 2 held the weights still. In this chapter $A$ is $M \times K$, $B$ is $K \times N$ and $C = AB$ is $M \times N$, with $a_{mk}$, $b_{kn}$ and $c_{mn}$ the elements in row $m$ or $k$ and column $k$ or $n$; WS, IS and OS abbreviate weight-, input- and output-stationary, and the buffers are the on-chip memories that feed the array's edges. That is one of three choices for a matrix multiply, each named after the operand that stays put in each PE (the names come from Chen, Emer and Sze's taxonomy for the Eyeriss accelerator, which adds row-stationary for convolutions; SCALE-Sim, a systolic-array simulator, uses these three for matrix multiplies):
 
 - **Weight-stationary** (WS): $B$ stays; $A$ streams in from the left; partial sums move down. A $K \times N$ block of PEs.
 - **Output-stationary** (OS): $C$ stays. $a_{mk}$ enters row $m$ from the left and $b_{kn}$ enters column $n$ from the top, both skewed, and they meet in PE$(m, n)$ at cycle $k + m + n$, which adds their product to its own accumulator. Nothing but 8-bit operands moves until the end, when the finished results drain out. An $M \times N$ block.

@@ -9,7 +9,7 @@
 
 <span id="s-wavefront" />
 
-The skew that chapter 2 needed has a price. Row $m$ of $A$ reaches PE$(k, n)$ at cycle $m + k + n$, so in any one cycle the busy PEs are those on a band of anti-diagonals: the **wavefront**. It enters at the top-left corner, takes $K + N - 2$ cycles to reach the far corner (the **fill**), and after the last row of $A$ has entered it takes as long again to leave (the **drain**). Only in between, and only if the stream is long enough, is every PE busy.
+The skew that chapter 2 needed has a price. As there, $A$ is $M \times K$ and $B$ is $K \times N$ (the array is $K \times N$ PEs), $T$ is the total cycles of a run and $\tau$ the compute cycle (counted after the weights load). Row $m$ of $A$ reaches PE$(k, n)$ at cycle $m + k + n$, so in any one cycle the busy PEs are those on a band of anti-diagonals: the **wavefront**. It enters at the top-left corner, takes $K + N - 2$ cycles to reach the far corner (the **fill**), and after the last row of $A$ has entered it takes as long again to leave (the **drain**). Only in between, and only if the stream is long enough, is every PE busy.
 
 With the default <V of="demo.wave.M" fmt="int" /> rows of $A$ through a <V of="demo.wave.K" fmt="int" /> × <V of="demo.wave.N" fmt="int" /> array, the fill takes <V of="wave.fill" fmt="int" /> cycles, all <V of="wave.peak" fmt="int" /> PEs are busy only briefly, and the whole run (with the weight load) takes <V of="wave.cycles" fmt="int" /> cycles at <V of="wave.util" fmt="pct" /> utilisation. Shorten the stream below $K + N - 1$ rows and the array never fills at all.
 
@@ -28,7 +28,7 @@ The skew itself costs hardware too: something has to delay row $k$ by $k$ cycles
 
 <span id="s-util" />
 
-**Utilisation** is the fraction of the array's MAC slots that did useful work. The fill, drain and weight load are a fixed overhead per pass, so the way to amortise them is a long stream. On an <V of="util.array" fmt="int" /> × <V of="util.array" fmt="int" /> weight-stationary array with its weights all used, one row of $A$ gives <V of="util.m1" fmt="pct" />, <V of="util.array" fmt="int" /> rows give <V of="util.m8" fmt="pct" />, and 64 rows give <V of="util.m64" fmt="pct" />; reaching 90% takes <V of="util.m90" fmt="int" /> rows. For a 256 × 256 array, as in the first TPU, the overhead is <V of="util.overheadBig" fmt="int" /> cycles and 90% takes <V of="util.m90big" fmt="int" /> rows. This is why such arrays want big batches (more rows of activations per loaded weight tile), and why the TPU double-buffers its weights: a weight load hidden behind the previous tile's stream costs nothing ([chapter 5](/learn/05-tiling)).
+**Utilisation** ($U$ in the equation above) is the fraction of the array's MAC slots that did useful work: the useful MACs, $MKN$, over the array's $R \times C$ PEs (rows by columns) times the $T$ cycles a pass takes. The fill, drain and weight load are a fixed overhead per pass, so the way to amortise them is a long stream. On an <V of="util.array" fmt="int" /> × <V of="util.array" fmt="int" /> weight-stationary array with its weights all used, one row of $A$ gives <V of="util.m1" fmt="pct" />, <V of="util.array" fmt="int" /> rows give <V of="util.m8" fmt="pct" />, and 64 rows give <V of="util.m64" fmt="pct" />; reaching 90% takes <V of="util.m90" fmt="int" /> rows. For a 256 × 256 array, as in the first TPU, the overhead is <V of="util.overheadBig" fmt="int" /> cycles and 90% takes <V of="util.m90big" fmt="int" /> rows. This is why such arrays want big batches (more rows of activations per loaded weight tile), and why the TPU double-buffers its weights: a weight load hidden behind the previous tile's stream costs nothing ([chapter 5](/learn/05-tiling)).
 
 <span id="s-width" />
 
@@ -46,7 +46,7 @@ $$
 U = \frac{MRC}{RC\,(M + 2R + C - 2)} = \frac{M}{M + 2R + C - 2},
 $$
 
-and $U \ge u$ needs $M \ge u\,(2R + C - 2)/(1 - u)$: for $u = 0.9$ and $R = C = 8$, $M \ge$ <V of="util.m90" fmt="int" />. When a dimension does not fit, the problem is cut into tiles of at most $R$ rows of $K$ and $C$ columns of $N$, run one after another; tile $j$ has $k_j \le R$ and $n_j \le C$ and costs $T_j = k_j + M + k_j + n_j - 2$, and
+and $U \ge u$ (a target utilisation $u$) needs $M \ge u\,(2R + C - 2)/(1 - u)$: for $u = 0.9$ and $R = C = 8$, $M \ge$ <V of="util.m90" fmt="int" />. When a dimension does not fit, the problem is cut into tiles of at most $R$ rows of $K$ and $C$ columns of $N$, run one after another; tile $j$ has $k_j \le R$ and $n_j \le C$ and costs $T_j = k_j + M + k_j + n_j - 2$, and
 
 $$
 U = \frac{MKN}{RC \sum_j T_j}.
