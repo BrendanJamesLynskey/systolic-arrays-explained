@@ -9,6 +9,8 @@
 
 A real layer is much bigger than the array: a 1024 × 1024 weight matrix on a 128 × 128 array is 64 tiles. Chapter 4 ran tiles one after another, each paying its own weight load, fill and drain. This chapter overlaps them, as the TPU does.
 
+In the equation above, the array is $R \times C$ PEs and $M$ is the number of rows of $A$ streamed through it. The weight matrix $B$ is cut into tiles numbered $j$ (the last is $J$), tile $j$ covering $k_j$ rows and $n_j$ columns of $B$. $S_j$ is the cycle tile $j$'s first activation enters the array, $L_j$ the cycle its weights start loading, $F_j$ the cycle its fetch from HBM finishes, and $T$ the total cycles.
+
 <span id="s-shadow" />
 
 The trick is a second, **shadow** weight register in every PE. While tile 1's activations stream through the array, tile 2's weights shift down the columns into the shadow registers, one row per cycle. When the first activation of tile 2 reaches a PE, the PE swaps: the shadow weight becomes the one it multiplies by. That first activation enters on the cycle after tile 1's last one, so the swap ripples across the array as a diagonal, exactly behind the end of tile 1's wavefront. Tile 1's last partial sums drain out of the bottom while tile 2's first ones start at the top.

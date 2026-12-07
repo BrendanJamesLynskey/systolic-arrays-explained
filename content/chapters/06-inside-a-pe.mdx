@@ -9,7 +9,7 @@
 
 <span id="s-pipeline" />
 
-Every chapter so far drew a PE as a box that multiplies and adds in one cycle. Inside, it is a small pipeline, and this animation is one: the author's mixed-precision MAC unit, a SystemVerilog design with three stages, run cycle by cycle by this site's model of it.
+Every chapter so far drew a PE as a box that multiplies and adds in one cycle. Inside, it is a small pipeline, and this animation is one (in the equation above, $\mathrm{acc}$ is the accumulator, $a$ and $b$ the two operands, and $\mathrm{RN}_{32}$ means rounding to the nearest FP32 value): the author's mixed-precision MAC unit, a SystemVerilog design with three stages, run cycle by cycle by this site's model of it.
 
 1. **Stage 1** latches the two operands, $a$ (an activation) and $b$ (a weight), with a `valid` bit and a `clear` bit that marks the first term of a new dot product.
 2. **Stage 2** multiplies them. For two bfloat16 numbers the 8-bit significands (7 stored bits plus the hidden 1) multiply into at most 16 bits, which FP32's 24-bit significand holds exactly, so the product needs no rounding. FP16's 11-bit significands give 22 bits: still exact. INT8 × INT8 fits 16 bits.

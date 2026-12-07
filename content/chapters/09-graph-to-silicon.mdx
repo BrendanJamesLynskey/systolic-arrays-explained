@@ -11,7 +11,7 @@ A model arrives at an accelerator as a graph of operators, here an ONNX file of 
 
 <span id="s-im2col" />
 
-**The convolution becomes a GEMM.** The trick is **im2col**: for every output pixel, copy the patch of input it sees (every channel, the whole $R \times S$ window) into one row of a matrix $A$. Flatten each filter into one column of $B$. Then the convolution is $A B$: row $p$ of $A$ times column $f$ of $B$ is output pixel $p$ of filter $f$. For this model's <V of="lower.conv.M" fmt="int" /> output pixels, 3 input channels and 3 × 3 filters that is a <V of="lower.conv.M" fmt="int" /> × <V of="lower.conv.K" fmt="int" /> by <V of="lower.conv.K" fmt="int" /> × <V of="lower.conv.N" fmt="int" /> GEMM. The animation builds $A$ one row at a time; the copying costs memory (each input pixel appears in up to 9 rows) but turns the convolution into the one thing the array does well. The site runs this GEMM on its cycle-accurate array and the tests check it against a direct convolution, number for number.
+**The convolution becomes a GEMM.** In the equation above, the output is $H_{\text{out}} \times W_{\text{out}}$ pixels for each of $C_{\text{out}}$ filters, the input has $C_{\text{in}}$ channels, each filter is $R \times S$, and $M$, $K$ and $N$ are the dimensions of the matrix multiply $A B$ ($A$ is $M \times K$, $B$ is $K \times N$, $O$ is the result). The trick is **im2col**: for every output pixel, copy the patch of input it sees (every channel, the whole $R \times S$ window) into one row of a matrix $A$. Flatten each filter into one column of $B$. Then the convolution is $A B$: row $p$ of $A$ times column $f$ of $B$ is output pixel $p$ of filter $f$. For this model's <V of="lower.conv.M" fmt="int" /> output pixels, 3 input channels and 3 × 3 filters that is a <V of="lower.conv.M" fmt="int" /> × <V of="lower.conv.K" fmt="int" /> by <V of="lower.conv.K" fmt="int" /> × <V of="lower.conv.N" fmt="int" /> GEMM. The animation builds $A$ one row at a time; the copying costs memory (each input pixel appears in up to 9 rows) but turns the convolution into the one thing the array does well. The site runs this GEMM on its cycle-accurate array and the tests check it against a direct convolution, number for number.
 
 <span id="s-tiles" />
 
@@ -31,13 +31,13 @@ The approximate formula and the cycle-accurate model agree to within a few per c
 
 <Layer kind="maths">
 
-For a convolution with $C_{\text{in}}$ input channels of $H \times W$, $C_{\text{out}}$ filters of $R \times S$, stride 1 and no padding, the output is $C_{\text{out}} \times H_{\text{out}} \times W_{\text{out}}$ with $H_{\text{out}} = H - R + 1$ and $W_{\text{out}} = W - S + 1$. im2col builds
+For a convolution with $C_{\text{in}}$ input channels of $H \times W$, $C_{\text{out}}$ filters of $R \times S$, stride 1 and no padding, the output is $C_{\text{out}} \times H_{\text{out}} \times W_{\text{out}}$ with $H_{\text{out}} = H - R + 1$ and $W_{\text{out}} = W - S + 1$. im2col builds (output pixel $p$ sits at row $i_p$, column $j_p$ of the output)
 
 $$
 A_{p,\,(c, r, s)} = x_{c,\; i_p + r,\; j_p + s}, \qquad B_{(c, r, s),\, f} = w_{f, c, r, s}, \qquad p = i_p W_{\text{out}} + j_p,
 $$
 
-so that $(AB)_{p,f} = \sum_{c,r,s} x_{c, i_p + r, j_p + s}\, w_{f,c,r,s} = o_{f, i_p, j_p}$. The GEMM has $M = H_{\text{out}} W_{\text{out}}$ (times the batch), $K = C_{\text{in}} R S$ and $N = C_{\text{out}}$: here $36 \times 27 \times 8$, <V of="lower.conv.macs" fmt="int" /> MACs. Torch_Sim_Frontend's estimate for a GEMM on an $R \times C$ output-stationary array is
+so that $(AB)_{p,f} = \sum_{c,r,s} x_{c, i_p + r, j_p + s}\, w_{f,c,r,s} = o_{f, i_p, j_p}$. The GEMM has $M = H_{\text{out}} W_{\text{out}}$ (times the batch), $K = C_{\text{in}} R S$ and $N = C_{\text{out}}$: here $36 \times 27 \times 8$, <V of="lower.conv.macs" fmt="int" /> MACs. Torch_Sim_Frontend's estimate for a GEMM on an $R \times C$ output-stationary array ($R$ rows and $C$ columns of PEs here, not the filter height or channel count) is
 
 $$
 T \approx \text{batch} \cdot \lceil M / R \rceil \cdot \lceil N / C \rceil \cdot K + R + C,

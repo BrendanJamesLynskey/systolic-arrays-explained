@@ -9,7 +9,7 @@
 
 <span id="s-allreduce" />
 
-A TPU pod is many chips joined by **inter-chip interconnect** (ICI) links into a torus: a grid whose rows and columns wrap around, so every chip has a neighbour in each direction. Training spreads a model across the chips, and after every step the chips must agree on the summed gradients: an **all-reduce**. The animation runs one on <V of="torus.chips" fmt="int" /> chips in a <V of="torus.X" fmt="int" /> × <V of="torus.Y" fmt="int" /> torus, each holding a vector of <V of="torus.chips" fmt="int" /> numbers (one cell per number, darker as it sums more chips' values).
+A TPU pod is many chips joined by **inter-chip interconnect** (ICI) links into a torus: a grid whose rows and columns wrap around, so every chip has a neighbour in each direction. Training spreads a model across the chips, and after every step the chips must agree on the summed gradients: an **all-reduce**. In the equation above, the torus is $X$ chips along x by $Y$ chips along y, so $XY$ chips in all. The animation runs one on <V of="torus.chips" fmt="int" /> chips in a <V of="torus.X" fmt="int" /> × <V of="torus.Y" fmt="int" /> torus, each holding a vector of <V of="torus.chips" fmt="int" /> numbers (one cell per number, darker as it sums more chips' values).
 
 <span id="s-dims" />
 
